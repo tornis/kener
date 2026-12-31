@@ -35,7 +35,9 @@ export const GenerateDowntimeReport = async (monitor_tag, startTimestamp, endTim
 
   for (let i = 0; i < interpolatedData.length; i++) {
     const entry = interpolatedData[i];
-    const isDown = entry.status === "DOWN" || entry.status === "DEGRADED";
+    // Only DOWN is downtime. DEGRADED counts as available time, matching the
+    // site's own math (see egam/ops#460: DEGRADED is not a fall).
+    const isDown = entry.status === "DOWN";
 
     if (isDown && !currentDowntime) {
       // Start of downtime
@@ -60,10 +62,6 @@ export const GenerateDowntimeReport = async (monitor_tag, startTimestamp, endTim
       // Continue downtime, check for alerts
       if (alertTimestamps.has(entry.timestamp)) {
         currentDowntime.hasAlert = true;
-      }
-      // Update status if it changed (e.g., from DEGRADED to DOWN)
-      if (entry.status === "DOWN" && currentDowntime.status !== "DOWN") {
-        currentDowntime.status = "DOWN";
       }
     }
   }
